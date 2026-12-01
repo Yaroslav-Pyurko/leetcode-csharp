@@ -202,14 +202,16 @@ and makes the comment malformed (CS1570, currently invisible because
 
 ## Agreed backlog
 
-Reviewed and accepted, not yet done. Roughly in order of leverage:
+Reviewed and accepted, not yet done. Roughly in order of leverage. Every item
+was re-checked against the working tree on 2026-11-30.
 
 1. Turn on `EnforceCodeStyleInBuild`. This is the last step of the style arc and
    the reason the namespace conversion was done at all: until it is on, the
    `.editorconfig` severities show only in the IDE and the build ignores them.
    With `TreatWarningsAsErrors` already on, every style `warning` then fails the
    build - which is the point, but it means the switch must be flipped only once
-   the IDE shows none.
+   the IDE shows none. Still absent from `Directory.Build.props` as of
+   2026-11-30.
 
    Cleared as of 2026-11-20: IDE0161 (0 left, all 47 files converted), IDE0011
    braces (0 left), IDE0055 trailing whitespace (0 left), IDE1006 and IDE0044
@@ -218,13 +220,50 @@ Reviewed and accepted, not yet done. Roughly in order of leverage:
    What has **not** been counted, because it needs a compiler and not a regex:
    IDE0005 unused usings, the rest of IDE0055 formatting, and IDE2000-2003 blank
    lines. Flip the flag locally first and read the list before committing it.
-2. `LC0200` - recursive DFS risks stack overflow on a dense grid and destroys
-   the input grid; the iterative baseline in the benchmarks project shows the
-   alternative.
-3. Test gaps: the three fast paths in `LC0088` are uncovered; `int.MinValue` is
-   special-cased in `LC0007` but never tested.
-4. `LC0200_NumberOfIslandsBenchmark` has never been run; its section in the
-   benchmarks README is still a placeholder.
+2. `LC0200` - recursive DFS risks stack overflow on a dense grid (up to
+   300 x 300 = 90,000 nested frames on an all-land grid) and destroys the input
+   grid. The iterative baseline in the benchmarks project is not only safer but
+   also measured faster (see item 4). Smaller issues in the same file: the outer
+   loop walks columns and the inner loop rows, so consecutive steps hop between
+   row arrays instead of scanning one; `Dfs` touches no instance state and can
+   be `static`; and the file still carries an XML summary and an inline comment
+   (see item 5).
+3. Test gaps: `LC0088`'s `n == 0` and `m == 0` early returns are covered, but
+   the two chunk fast paths (`nums1[m - 1] <= nums2[0]` and
+   `nums2[n - 1] <= nums1[0]`) and the final `j >= 0` tail copy are not hit by
+   any test. `int.MinValue` is special-cased in `LC0007` but never tested.
+4. `LC0200_NumberOfIslandsBenchmark` was run once, on 2026-08-26 (BenchmarkDotNet
+   0.15.8, .NET 10.0.10), but the report stayed in the gitignored
+   `BenchmarkDotNet.Artifacts/` and its section in the benchmarks README still
+   says "Not run yet". What that run recorded:
+
+   | Method | LandDensity | Mean | Ratio | Allocated |
+   |---|---:|---:|---:|---:|
+   | Grid clone only (overhead) | 0.3 | 19.72 us | 0.07 | 84.4 KB |
+   | Iterative DFS (explicit stack) | 0.3 | 201.95 us | 0.68 | 84.59 KB |
+   | Recursive DFS (src) | 0.3 | 294.84 us | 1.00 | 84.42 KB |
+   | Grid clone only (overhead) | 0.55 | 19.68 us | 0.05 | 84.4 KB |
+   | Iterative DFS (explicit stack) | 0.55 | 323.75 us | 0.78 | 88.59 KB |
+   | Recursive DFS (src) | 0.55 | 412.61 us | 1.00 | 84.42 KB |
+
+   The repository has since moved to `net11.0`, so re-run before copying the
+   numbers in, and update the "net10.0" line at the top of the Results section
+   at the same time.
+5. Comments that contradict the comments section above are still in `src`:
+   `LC0088` (three block-heading comments), `LC0198` (five), `LC0200` (XML
+   summary plus one inline), `LC0509` (two variable comments), `LC0859` (one),
+   and `LC0642` (an XML summary naming the SKB Kontur origin). The XML docs in
+   `Common/` (`LinkedListBuilder`, and the "by LeetCode" summaries on `ListNode`
+   and `TreeNode`) are lower priority; decide whether helpers are exempt.
+6. Broken links in `benchmarks/LeetCode.Benchmarks/README.md`: the LC0509 results
+   point to `../../README.md#509---fibonacci-number`, an anchor that went away
+   when the root README notes were removed; and the "509 - Fibonacci Number" note
+   links `src/LeetCode/LC0198_HouseRobber.cs` and
+   `benchmarks/LeetCode.Benchmarks/README.md#...` as if from the repository root,
+   so both resolve wrongly from the benchmarks folder. That note was evidently
+   moved over from the root README unchanged, and it is per-problem prose of the
+   kind the comments section says the repository no longer keeps: decide whether
+   it stays (and fix its links) or goes.
 
 ## Done
 
