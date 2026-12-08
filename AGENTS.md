@@ -223,16 +223,12 @@ was re-checked against the working tree on 2026-11-30.
 2. `LC0200` - recursive DFS risks stack overflow on a dense grid (up to
    300 x 300 = 90,000 nested frames on an all-land grid) and destroys the input
    grid. The iterative baseline in the benchmarks project is not only safer but
-   also measured faster (see item 4). Smaller issues in the same file: the outer
+   also measured faster (see item 3). Smaller issues in the same file: the outer
    loop walks columns and the inner loop rows, so consecutive steps hop between
    row arrays instead of scanning one; `Dfs` touches no instance state and can
    be `static`; and the file still carries an XML summary and an inline comment
-   (see item 5).
-3. Test gaps: `LC0088`'s `n == 0` and `m == 0` early returns are covered, but
-   the two chunk fast paths (`nums1[m - 1] <= nums2[0]` and
-   `nums2[n - 1] <= nums1[0]`) and the final `j >= 0` tail copy are not hit by
-   any test. `int.MinValue` is special-cased in `LC0007` but never tested.
-4. `LC0200_NumberOfIslandsBenchmark` was run once, on 2026-08-26 (BenchmarkDotNet
+   (see item 4).
+3. `LC0200_NumberOfIslandsBenchmark` was run once, on 2026-08-26 (BenchmarkDotNet
    0.15.8, .NET 10.0.10), but the report stayed in the gitignored
    `BenchmarkDotNet.Artifacts/` and its section in the benchmarks README still
    says "Not run yet". What that run recorded:
@@ -249,13 +245,13 @@ was re-checked against the working tree on 2026-11-30.
    The repository has since moved to `net11.0`, so re-run before copying the
    numbers in, and update the "net10.0" line at the top of the Results section
    at the same time.
-5. Comments that contradict the comments section above are still in `src`:
+4. Comments that contradict the comments section above are still in `src`:
    `LC0088` (three block-heading comments), `LC0198` (five), `LC0200` (XML
    summary plus one inline), `LC0509` (two variable comments), `LC0859` (one),
    and `LC0642` (an XML summary naming the SKB Kontur origin). The XML docs in
    `Common/` (`LinkedListBuilder`, and the "by LeetCode" summaries on `ListNode`
    and `TreeNode`) are lower priority; decide whether helpers are exempt.
-6. Broken links in `benchmarks/LeetCode.Benchmarks/README.md`: the LC0509 results
+5. Broken links in `benchmarks/LeetCode.Benchmarks/README.md`: the LC0509 results
    point to `../../README.md#509---fibonacci-number`, an anchor that went away
    when the root README notes were removed; and the "509 - Fibonacci Number" note
    links `src/LeetCode/LC0198_HouseRobber.cs` and
@@ -267,6 +263,13 @@ was re-checked against the working tree on 2026-11-30.
 
 ## Done
 
+- Test gaps closed (2026-12-07): `LC0088` gained six rows, two for each
+  untested branch - the `nums1[m - 1] <= nums2[0]` fast path (strict and with
+  a tie), the `nums2[n - 1] <= nums1[0]` fast path (`m < n`, `m > n` with an
+  overlapping `Array.Copy` inside `nums1`, and a tie), and the general merge
+  ending in the `j >= 0` tail copy. `LC0007` gained `int.MinValue -> 0`, the
+  input its guard exists for. Expected values were checked against a Python
+  re-implementation of both solutions, not by running `dotnet test`.
 - Every file converted to file-scoped namespaces: 47 of them in one pass (20 in
   `src`, 20 in `tests`, 6 in `benchmarks`; `Program.cs` has top-level statements
   and no namespace). Done by script with a brace-balance check per file rather
@@ -316,7 +319,8 @@ was re-checked against the working tree on 2026-11-30.
   `TreatWarningsAsErrors` would fail the build over the untyped
   `IEnumerable<object[]>` MemberData sources. Neither happened.
 
-  **Expected test count is 121** (as of 2026-11-05). Tests whose input is a
+  **Expected test count is 128** (121 as of 2026-11-05, plus the seven
+  rows added on 2026-12-07; not yet confirmed by a run). Tests whose input is a
   jagged array (`int[][]`, `char[][]`) pass it as strings - JSON in `LC0056`,
   one string per row in `LC0200` - because xUnit v3 cannot serialise jagged
   arrays, and a `MemberData` source built from them collapses into a single
