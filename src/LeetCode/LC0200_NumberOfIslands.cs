@@ -2,45 +2,52 @@
 
 public class LC0200_NumberOfIslands
 {
+    private const char Land = '1';
+    private const char Water = '0';
+
     public int NumIslands(char[][] grid)
     {
-        int cols = grid[0].Length;
-        int rows = grid.Length;
-        int numIslands = 0;
+        var rows = grid.Length;
+        var cols = grid[0].Length;
+        var numIslands = 0;
+        var pending = new Stack<(int Row, int Col)>();
 
-        for (int col = 0; col < cols; col++)
+        for (var row = 0; row < rows; row++)
         {
-            for (int row = 0; row < rows; row++)
+            for (var col = 0; col < cols; col++)
             {
-                if (grid[row][col] == '1')
+                if (grid[row][col] != Land)
                 {
-                    numIslands++;
-                    Dfs(grid, col, row, cols, rows);
+                    continue;
+                }
+
+                numIslands++;
+                SinkAndPush(grid, pending, row, col, rows, cols);
+
+                while (pending.Count > 0)
+                {
+                    var (r, c) = pending.Pop();
+
+                    SinkAndPush(grid, pending, r - 1, c, rows, cols);
+                    SinkAndPush(grid, pending, r + 1, c, rows, cols);
+                    SinkAndPush(grid, pending, r, c - 1, rows, cols);
+                    SinkAndPush(grid, pending, r, c + 1, rows, cols);
                 }
             }
         }
+
         return numIslands;
     }
 
-    /// <summary>
-    /// Depth-first search to mark all connected land cells ('1') as visited ('0').
-    /// </summary>
-    private void Dfs(char[][] grid, int col, int row, int cols, int rows)
+    private static void SinkAndPush(
+        char[][] grid, Stack<(int Row, int Col)> pending, int row, int col, int rows, int cols)
     {
-        if (col < 0     ||
-            col >= cols ||
-            row < 0     ||
-            row >= rows ||
-            grid[row][col] == '0')
+        if ((uint)row >= (uint)rows || (uint)col >= (uint)cols || grid[row][col] != Land)
         {
             return;
         }
 
-        // Set the current cell to mark it as visited
-        grid[row][col] = '0';
-        Dfs(grid, col + 1, row, cols, rows);
-        Dfs(grid, col - 1, row, cols, rows);
-        Dfs(grid, col, row + 1, cols, rows);
-        Dfs(grid, col, row - 1, cols, rows);
+        grid[row][col] = Water;
+        pending.Push((row, col));
     }
 }
