@@ -220,18 +220,13 @@ was re-checked against the working tree on 2026-11-30.
    What has **not** been counted, because it needs a compiler and not a regex:
    IDE0005 unused usings, the rest of IDE0055 formatting, and IDE2000-2003 blank
    lines. Flip the flag locally first and read the list before committing it.
-2. `LC0200` - recursive DFS risks stack overflow on a dense grid (up to
-   300 x 300 = 90,000 nested frames on an all-land grid) and destroys the input
-   grid. The iterative baseline in the benchmarks project is not only safer but
-   also measured faster (see item 3). Smaller issues in the same file: the outer
-   loop walks columns and the inner loop rows, so consecutive steps hop between
-   row arrays instead of scanning one; `Dfs` touches no instance state and can
-   be `static`; and the file still carries an XML summary and an inline comment
-   (see item 4).
-3. `LC0200_NumberOfIslandsBenchmark` was run once, on 2026-08-26 (BenchmarkDotNet
+2. `LC0200_NumberOfIslandsBenchmark` was run once, on 2026-08-26 (BenchmarkDotNet
    0.15.8, .NET 10.0.10), but the report stayed in the gitignored
    `BenchmarkDotNet.Artifacts/` and its section in the benchmarks README still
-   says "Not run yet". What that run recorded:
+   says "Not run yet". That run predates the 2026-12-17 swap, so in it
+   "Recursive DFS (src)" is today's `Baselines/LC0200_RecursiveDfs` and the
+   iterative row is the old `Baselines/LC0200_IterativeDfs`, which `src` now
+   matches. What it recorded:
 
    | Method | LandDensity | Mean | Ratio | Allocated |
    |---|---:|---:|---:|---:|
@@ -245,13 +240,12 @@ was re-checked against the working tree on 2026-11-30.
    The repository has since moved to `net11.0`, so re-run before copying the
    numbers in, and update the "net10.0" line at the top of the Results section
    at the same time.
-4. Comments that contradict the comments section above are still in `src`:
-   `LC0088` (three block-heading comments), `LC0198` (five), `LC0200` (XML
-   summary plus one inline), `LC0509` (two variable comments), `LC0859` (one),
-   and `LC0642` (an XML summary naming the SKB Kontur origin). The XML docs in
+3. Comments that contradict the comments section above are still in `src`:
+   `LC0088` (three block-heading comments), `LC0198` (five), `LC0509` (two
+   variable comments), `LC0859` (one), and `LC0642` (an XML summary naming the SKB Kontur origin). The XML docs in
    `Common/` (`LinkedListBuilder`, and the "by LeetCode" summaries on `ListNode`
    and `TreeNode`) are lower priority; decide whether helpers are exempt.
-5. Broken links in `benchmarks/LeetCode.Benchmarks/README.md`: the LC0509 results
+4. Broken links in `benchmarks/LeetCode.Benchmarks/README.md`: the LC0509 results
    point to `../../README.md#509---fibonacci-number`, an anchor that went away
    when the root README notes were removed; and the "509 - Fibonacci Number" note
    links `src/LeetCode/LC0198_HouseRobber.cs` and
@@ -263,6 +257,18 @@ was re-checked against the working tree on 2026-11-30.
 
 ## Done
 
+- `LC0200` rewritten (2026-12-17) from recursive DFS to an explicit
+  `Stack<(int Row, int Col)>`, so an all-land 300 x 300 grid no longer nests
+  90,000 calls. It also walks the grid row-major, marks cells on push so none
+  enters the stack twice, uses a `static` helper and `Land` / `Water`
+  constants, and lost both its comments. It still sinks the input grid in
+  place: LeetCode does not forbid that, and per the LC0014 precedent no test
+  pins the input. New tests: a diagonal-only row (5 islands, pins the 4-way
+  neighbourhood) and `NumIslands_LargestAllLandGrid_ReturnsOne`, which would
+  have crashed the test host on the old code. The old solution is kept
+  verbatim as `Baselines/LC0200_RecursiveDfs` and the benchmark now compares
+  `src` against it. `Baselines/LC0200_IterativeDfs` is no longer referenced
+  and should be deleted.
 - Test gaps closed (2026-12-07): `LC0088` gained six rows, two for each
   untested branch - the `nums1[m - 1] <= nums2[0]` fast path (strict and with
   a tie), the `nums2[n - 1] <= nums1[0]` fast path (`m < n`, `m > n` with an
@@ -319,8 +325,8 @@ was re-checked against the working tree on 2026-11-30.
   `TreatWarningsAsErrors` would fail the build over the untyped
   `IEnumerable<object[]>` MemberData sources. Neither happened.
 
-  **Expected test count is 128** (121 as of 2026-11-05, plus the seven
-  rows added on 2026-12-07; not yet confirmed by a run). Tests whose input is a
+  **Expected test count is 130** (121 as of 2026-11-05, plus seven rows on
+  2026-12-07 and two LC0200 tests on 2026-12-17; not yet confirmed by a run). Tests whose input is a
   jagged array (`int[][]`, `char[][]`) pass it as strings - JSON in `LC0056`,
   one string per row in `LC0200` - because xUnit v3 cannot serialise jagged
   arrays, and a `MemberData` source built from them collapses into a single
