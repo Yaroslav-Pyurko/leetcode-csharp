@@ -5,7 +5,8 @@ using LeetCode.Benchmarks.Baselines;
 namespace LeetCode.Benchmarks;
 
 /// <summary>
-/// Compares the recursive DFS solution in src with an iterative-stack variant.
+/// Compares the explicit-stack DFS solution in src with the recursive DFS it
+/// replaced, kept verbatim in Baselines.
 ///
 /// Both implementations destroy the grid they traverse, so every invocation has
 /// to work on a fresh copy. That copy is inside the measured region for both
@@ -38,13 +39,13 @@ public class LC0200_NumberOfIslandsBenchmark
     [GlobalSetup]
     public void Setup() => _grid = GridGenerator.Create(Rows, Cols, LandDensity, Seed);
 
-    [Benchmark(Baseline = true, Description = "Recursive DFS (src)")]
-    public int RecursiveDfs() =>
+    [Benchmark(Baseline = true, Description = "Iterative DFS (src)")]
+    public int IterativeDfs() =>
         new LC0200_NumberOfIslands().NumIslands(GridGenerator.Clone(_grid));
 
-    [Benchmark(Description = "Iterative DFS (explicit stack)")]
-    public int IterativeDfs() =>
-        new LC0200_IterativeDfs().NumIslands(GridGenerator.Clone(_grid));
+    [Benchmark(Description = "Recursive DFS (former src)")]
+    public int RecursiveDfs() =>
+        new LC0200_RecursiveDfs().NumIslands(GridGenerator.Clone(_grid));
 
     [Benchmark(Description = "Grid clone only (overhead)")]
     public char[][] CloneOverhead() => GridGenerator.Clone(_grid);
