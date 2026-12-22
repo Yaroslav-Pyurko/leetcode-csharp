@@ -69,7 +69,7 @@ measurements mean anything.
 | Benchmark | Compares |
 |---|---|
 | `LC0509_FibonacciNumberBenchmark` | the rolling-pair loop in src vs two community variants |
-| `LC0200_NumberOfIslandsBenchmark` | recursive DFS in src vs an explicit-stack DFS |
+| `LC0200_NumberOfIslandsBenchmark` | explicit-stack DFS in src vs the recursive DFS it replaced |
 
 ## Results
 
